@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- The promise of this page is that dropped files never leave the device. This policy makes the
+     browser enforce it: no script from anywhere else, and no network connection of any kind
+     (connect-src 'none') once the page has loaded. serve.mjs sends the same policy as a header;
+     do the same wherever you host it. Do not add analytics, a chat widget, a CDN script or a
+     Google Font here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Free NAV move check: compare NAV and Business Central exports in your browser | dotNew Labs</title>
+<meta name="description" content="Moving from Dynamics NAV to Business Central? Drop the same lists exported from both. See which records are missing, which fields changed and which totals don't tie. Free, no sign-up, and your data never leaves your device.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://dotnewlabs.ai/nav-move-check">
+<meta name="theme-color" content="#F4F6FB">
+<link rel="preload" href="scanner/fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="scanner/scan.css">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+
+<!-- Icons used on the page, drawn once here and referenced by id. -->
+<svg class="sr" width="0" height="0" aria-hidden="true">
+ <defs>
+  <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="ic-upload" viewBox="0 0 24 24"><path d="M12 16V5m0 0-4 4m4-4 4 4"/><path d="M5 15v2.5A2.5 2.5 0 0 0 7.500 20h9a2.5 2.5 0 0 0 2.500-2.500V15"/></symbol>
+  <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 5v11m0 0-4-4m4 4 4-4"/><path d="M5 19h14"/></symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M3.500 7.500A2 2 0 0 1 5.500 5.500h3.600l2 2.300h7.400a2 2 0 0 1 2 2v7.200a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="ic-file" viewBox="0 0 24 24"><path d="M7 3.500h7l4 4V19a1.500 1.500 0 0 1-1.500 1.500h-9.500A1.500 1.500 0 0 1 5.500 19V5A1.500 1.500 0 0 1 7 3.500z"/><path d="M14 3.500V8h4"/></symbol>
+  <symbol id="ic-box" viewBox="0 0 24 24"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9z"/><path d="m4 7.500 8 4.500 8-4.500M12 12v9"/></symbol>
+  <symbol id="ic-sheet" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M4 10h16M4 15h16M10 4v16"/></symbol>
+  <symbol id="ic-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></symbol>
+  <symbol id="ic-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></symbol>
+  <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.200 3 14.800 0 18M12 3c-3 3.200-3 14.800 0 18"/></symbol>
+  <symbol id="ic-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12c0 1.700 3.100 3 7 3s7-1.300 7-3"/></symbol>
+  <symbol id="ic-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.500 5l-3 14"/></symbol>
+  <symbol id="ic-gauge" viewBox="0 0 24 24"><path d="M4.500 17a8.500 8.500 0 1 1 15 0"/><path d="m12 13 4-5"/><circle cx="12" cy="13" r="1.200"/></symbol>
+  <symbol id="ic-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.500 6 1.200 1.200L6.800 5M3.500 12l1.200 1.200L6.800 11M3.500 18l1.200 1.200L6.800 17"/></symbol>
+  <symbol id="ic-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="6" r="2.500"/><path d="M8.500 18H14a3.500 3.500 0 0 0 0-7h-4a3.500 3.500 0 0 1 0-7h5.500"/></symbol>
+  <symbol id="ic-swap" viewBox="0 0 24 24"><path d="M4 8h14m0 0-3.500-3.500M18 8l-3.500 3.500M20 16H6m0 0 3.500-3.500M6 16l3.500 3.500"/></symbol>
+  <symbol id="ic-receipt" viewBox="0 0 24 24"><path d="M6 3.500h12v17l-3-1.800-3 1.800-3-1.800-3 1.800z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="ic-tie" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h8"/><path d="m16 17 1.800 1.800L21 15.500"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+  <symbol id="ic-rocket" viewBox="0 0 24 24"><path d="M12 3c3.400 2.200 5.200 5.600 5.200 9.600L15 16H9l-2.200-3.400C6.800 8.600 8.600 5.200 12 3z"/><circle cx="12" cy="10" r="1.700"/><path d="M10 16v3.500l2-1.300 2 1.300V16M6.900 12.800 4.500 15.500l2.900.400M17.100 12.800l2.400 2.700-2.900.400"/></symbol>
+  <symbol id="ic-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.500-8.500M16 7l3 3M13.500 9.500l2 2"/></symbol>
+ </defs>
+</svg>
+
+<div class="tpw"><div class="tw"><div class="tp tpb"><i class="t"></i><i class="t"></i><i class="t"></i><i class="t"></i>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="mark" href="https://dotnewlabs.ai/" aria-label="dotNew Labs home"><span>dot<span class="n">New</span></span><span class="cur"></span><span class="tag">LABS</span></a>
+    <nav id="navlinks">
+      <a href="https://dotnewlabs.ai/nav-move-check">Hosted version</a>
+      <a href="https://dotnewlabs.ai/move-it-prove-it">How Move it &amp; Prove it works</a>
+      <a class="btn p sm" href="https://dotnewlabs.ai/contact">Talk to us</a>
+    </nav>
+    <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navlinks"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+  </div>
+</header>
+<div class="tpin"><div class="top">
+    <span class="tile"><svg class="ico" aria-hidden="true"><use href="#ic-swap"/></svg></span>
+    <span class="eyb">Free tool · Move it &amp; Prove it</span>
+  </div>
+<h1>Free NAV move check</h1>
+<p class="lede">Moving from Dynamics NAV to Business Central? Drop the same lists exported from both systems. In a few seconds you see which records are missing, which fields changed and which totals don't tie, record by record. No sign-up.</p></div></div></div></div>
+
+<main id="top">
+<section class="hero"><div class="wrap">
+
+  <div class="lock">
+    <svg class="ico" aria-hidden="true"><use href="#ic-lock"/></svg>
+    <div>
+      <p><b>Your data stays on your device.</b> The check runs in this browser tab. Nothing you drop is uploaded, to us or to anyone.</p>
+      <p id="netcheck" hidden><b>Checked just now:</b> this page tried to open a network connection, and your browser refused it.</p>
+      <details>
+        <summary>How you can check that yourself</summary>
+        <ul>
+          <li>This page carries a browser rule (<code>Content-Security-Policy: connect-src 'none'</code>) that forbids its code from opening any network connection after the page has loaded. Your browser enforces it, not us.</li>
+          <li>Open your browser's developer tools, go to the Network tab, and run a check. No requests appear.</li>
+          <li>Or load this page, switch off your internet connection, and run it. It works the same.</li>
+          <li>There is no analytics, no chat widget and no AI call on this page. The rules that make the report are plain code you can read in the page source.</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+
+  <div class="drop pair" id="drop">
+    <div class="slots">
+      <div class="slot" id="slot-old">
+        <span class="eyb o">1 · Old system</span>
+        <h3>Exports from NAV</h3>
+        <p class="sub">Customers, vendors, items, trial balance, open entries. CSV or Excel, or a .zip of them.</p>
+        <div class="row"><button class="btn g sm pick" type="button"><svg class="ico" aria-hidden="true"><use href="#ic-file"/></svg>Choose files</button><button class="linkb clr" type="button" id="clear-old">Clear</button></div>
+        <input class="sr" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xlsm,.zip" tabindex="-1" aria-hidden="true">
+        <ul class="files" aria-label="Exports from NAV: files chosen"></ul>
+      </div>
+      <div class="slot" id="slot-new">
+        <span class="eyb o">2 · New system</span>
+        <h3>The same lists from Business Central</h3>
+        <p class="sub">Exported at the same cut-off, with the same filters.</p>
+        <div class="row"><button class="btn g sm pick" type="button"><svg class="ico" aria-hidden="true"><use href="#ic-file"/></svg>Choose files</button><button class="linkb clr" type="button" id="clear-new">Clear</button></div>
+        <input class="sr" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xlsm,.zip" tabindex="-1" aria-hidden="true">
+        <ul class="files" aria-label="The same lists from Business Central: files chosen"></ul>
+      </div>
+    </div>
+    <div class="go">
+      <button class="btn o" type="button" id="run" disabled><svg class="ico" aria-hidden="true"><use href="#ic-swap"/></svg>Compare old and new</button>
+      <p class="samples"><span>Nothing to hand? Try an illustrative example:</span>
+        <button class="linkb" type="button" id="sample-move">a NAV to Business Central move</button>
+      </p>
+    </div>
+    <div class="kinds" aria-label="What it reads">
+      <span class="kind">CSV</span><span class="kind">Excel .xlsx</span><span class="kind">.zip of exports</span><span class="kind">Dynamics NAV</span><span class="kind">Business Central</span><span class="kind">Any old and new system</span>
+    </div>
+  </div>
+
+  <div class="busy" id="busy" hidden role="status" aria-live="polite">
+    <h3 id="busy-title">Reading your files…</h3>
+    <div class="bar"><i id="busy-bar"></i></div>
+    <p class="what" id="busy-what"></p>
+  </div>
+  <div class="notes" id="notes" hidden></div>
+</div></section>
+
+<section class="result" id="result" hidden><div class="wrap">
+  <div class="resbar">
+    <div class="left"><div class="tabs" id="tabs" role="tablist" aria-label="Reports"></div><span class="stat" id="stat"></span></div>
+    <div class="right"><button class="btn g sm" type="button" id="again"><svg class="ico" aria-hidden="true"><use href="#ic-upload"/></svg>Check other files</button></div>
+  </div>
+  <div id="setup" hidden></div>
+  <div id="report"></div>
+  <div class="cbox">
+    <div><h2>Want it done and proven? Talk to us.</h2><p>We check your move independently: both systems read directly, every difference given an owner, and one dated record to sign before go-live. Free 20-minute call; you keep a short written summary either way.</p></div>
+    <a class="btn p" href="https://dotnewlabs.ai/contact">Talk to us →</a>
+  </div>
+</div></section>
+
+<section class="explain"><div class="wrap">
+  <span class="eyb o">What it reads</span>
+  <h2>The lists a move has to get right</h2>
+  <div class="g3">
+    <div class="card">
+      <span class="t2 t-blue"><svg class="ico" aria-hidden="true"><use href="#ic-list"/></svg></span>
+      <h3>Master data</h3>
+      <p>Customers, vendors and items: the records everything else hangs off.</p><ul><li>Records that did not come over</li><li>Blank fields that had a value</li><li>Names cut short by a shorter field</li><li>Codes renamed on the way</li></ul>
+    </div>
+    <div class="card">
+      <span class="t2 t-org"><svg class="ico" aria-hidden="true"><use href="#ic-tie"/></svg></span>
+      <h3>Balances</h3>
+      <p>The trial balance, open customer entries and open vendor entries.</p><ul><li>Totals added up on both sides</li><li>Each gap split into missing, extra and changed</li><li>Amounts compared to the cent</li><li>Due dates that slipped a day</li></ul>
+    </div>
+    <div class="card">
+      <span class="t2 t-vio"><svg class="ico" aria-hidden="true"><use href="#ic-swap"/></svg></span>
+      <h3>Any two lists</h3>
+      <p>It is built for NAV to Business Central, and it works for any old and new system.</p><ul><li>Needs a header row on both sides</li><li>Needs a record number both sides share</li><li>Column names are matched for you</li><li>You can choose the matching column</li></ul>
+    </div>
+  </div>
+
+  <span class="eyb o">What you get</span>
+  <h2>What lines up, what does not, and the list to hand over</h2>
+  <div class="g3">
+    <div class="card">
+      <span class="t2 t-ink"><svg class="ico" aria-hidden="true"><use href="#ic-gauge"/></svg></span>
+      <h3>The share that lines up</h3>
+      <p>How many records are the same on every compared field, list by list. The same files always give the same answer.</p>
+    </div>
+    <div class="card">
+      <span class="t2 t-grn"><svg class="ico" aria-hidden="true"><use href="#ic-list"/></svg></span>
+      <h3>Every difference, with its row</h3>
+      <p>Each finding names the record, the field and both values, and the row it sits on in each file. Nothing is claimed that the check can't point at.</p>
+    </div>
+    <div class="card">
+      <span class="t2 t-teal"><svg class="ico" aria-hidden="true"><use href="#ic-sheet"/></svg></span>
+      <h3>A list for your partner</h3>
+      <p>One spreadsheet of every difference, made on the spot, with a column to tick when it is fixed on the next test move.</p>
+    </div>
+  </div>
+
+  <span class="eyb o">Getting the two exports</span>
+  <h2>Two minutes per list</h2>
+  <div class="g3 how">
+    <div class="card"><h3>In NAV</h3><p>Open the list (Customers, for example), set the filters you want, and send it to Excel. Save the file.</p></div>
+    <div class="card"><h3>In Business Central</h3><p>Open the same list with the same filters and choose Open in Excel. Save the file.</p></div>
+    <div class="card"><h3>Same moment, same columns</h3><p>Take both at the same cut-off, or everything posted in between shows up as a difference. Show the columns you care about on both sides: a column that is not exported is not checked.</p></div>
+  </div>
+
+  <span class="eyb o">Free check and Move it &amp; Prove it</span>
+  <h2>What the free check is, and what it is not</h2>
+  <div class="cmp tbl"><table>
+    <thead><tr><th scope="col"></th><th scope="col">Free move check</th><th scope="col">Move it &amp; Prove it</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">How it works</th><td data-label="Free move check">Fixed rules, run in your browser. No AI.</td><td data-label="Move it &amp; Prove it">Both systems are read directly, read-only, against a scope and a field map your team signs.</td></tr>
+      <tr><th scope="row">What it sees</th><td data-label="Free move check">The exports you drop.</td><td data-label="Move it &amp; Prove it">Every record in scope, on every test move and at go-live.</td></tr>
+      <tr><th scope="row">What you get</th><td data-label="Free move check">What lines up, each difference with its row, and a list to hand over.</td><td data-label="Move it &amp; Prove it">A likely cause and an owner for each difference, what was fixed since the last move, and one dated record to sign.</td></tr>
+      <tr><th scope="row">How long</th><td data-label="Free move check">Seconds.</td><td data-label="Move it &amp; Prove it">It runs alongside your move, test move by test move.</td></tr>
+    </tbody>
+  </table></div>
+
+  <span class="eyb o">Questions</span>
+  <h2>Before you drop anything</h2>
+  <div class="faq">
+    <details><summary>Is anything uploaded?</summary><p>No. The files are read by code running in your browser tab, and the page's own security rule stops that code from opening a network connection. You can confirm it in your browser's Network tab, or by going offline before you run it.</p></details>
+    <details><summary>Does it use AI?</summary><p>No. The comparison is fixed rules, the same ones every time, which is why it can run on your device with nothing sent anywhere.</p></details>
+    <details><summary>We are not on NAV. Does it still work?</summary><p>Yes. It compares any two lists that have a header row and share a column identifying each record. NAV and Business Central column names are matched for you; with other systems, more columns may need the same header on both sides.</p></details>
+    <details><summary>What does the percentage mean?</summary><p>The share of records that are the same on every compared field. Number formats, date formats and upper and lower case are allowed for. Records missing on either side count against it.</p></details>
+    <details><summary>Why are renamed codes not counted as differences?</summary><p>When every record with one old code has the same new code, that is almost always a decision somebody made. They are listed so a person can confirm it. If nobody planned it, treat each as a difference.</p></details>
+    <details><summary>It matched on the wrong column.</summary><p>Above the report there is a line saying which column records were matched on. Open it, pick the right column, and the comparison runs again.</p></details>
+    <details><summary>How big a file can it take?</summary><p>Lists with hundreds of thousands of rows compare in a few seconds. Files are read up to 150 MB each. Excel files must be .xlsx; the old .xls format has to be saved as .xlsx or CSV first.</p></details>
+  </div>
+
+  <span class="eyb o">More free checks</span>
+  <h2>Same idea, other jobs</h2>
+  <div class="tools">
+    <a class="tool" href="https://dotnewlabs.ai/passport-scan"><span class="t2 t-ink"><svg class="ico" aria-hidden="true"><use href="#ic-scan"/></svg></span><h3>Passport Scan</h3><p>Drop an old .NET project or an Access database. Get a readiness score, findings and a path to modern .NET or SQL Server.</p><span class="go2">Open it →</span></a>
+    <a class="tool" href="https://dotnewlabs.ai/nav-move-check" aria-current="page"><span class="t2 t-org"><svg class="ico" aria-hidden="true"><use href="#ic-swap"/></svg></span><h3>NAV move check</h3><p>Drop the same lists from NAV and Business Central. See which records are missing, which fields changed and which totals don't tie.</p><span class="go2">You are here</span></a>
+    <a class="tool" href="https://dotnewlabs.ai/deductions-check"><span class="t2 t-grn"><svg class="ico" aria-hidden="true"><use href="#ic-receipt"/></svg></span><h3>Deductions check</h3><p>Drop your open deductions and invoices. See which were taken twice, which exceed the invoice and which are getting old.</p><span class="go2">Open it →</span></a>
+    <a class="tool" href="https://dotnewlabs.ai/ship-ready-check"><span class="t2 t-vio"><svg class="ico" aria-hidden="true"><use href="#ic-rocket"/></svg></span><h3>AI App Ready Check</h3><p>Built an app with an AI coding tool? Drop the project. See the keys, open routes and database rules to fix before you launch.</p><span class="go2">Open it →</span></a>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <a class="mark" href="https://dotnewlabs.ai/" aria-label="dotNew Labs home"><span>dot<span class="n">New</span></span><span class="cur"></span><span class="tag">LABS</span></a>
+  <span>© 2026 · AI Ready Studio · <a href="https://dotnewlabs.ai/">dotnewlabs.ai</a> · MIT licence · <a href="https://dotnewlabs.ai/guides">Guides</a> · <a href="https://dotnewlabs.ai/contact">Contact</a> · <a href="https://dotnewlabs.ai/privacy">Privacy</a></span>
+</div></footer>
+
+<script type="module" src="scanner/move-app.js"></script>
+</body>
+</html>

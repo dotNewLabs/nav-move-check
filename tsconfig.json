@@ -1,0 +1,16 @@
+{
+  // Type check only. There is no build step: this reads the JSDoc types in the .js files and
+  // reports mistakes. Run with: npm run typecheck
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true
+  },
+  "include": ["scanner/core/**/*.js", "scanner/ui/**/*.js", "scanner/*.js", "scanner/sample/*.js", "scanner/vendor/*.d.ts"]
+}
